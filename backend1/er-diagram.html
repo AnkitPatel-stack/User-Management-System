@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ER Diagram — User Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Cabinet+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0ede8;
+      --paper: #faf8f5;
+      --ink: #1a1714;
+      --ink2: #3d3a36;
+      --muted: #8c8680;
+      --border: #d4cfc8;
+      --accent-users: #c84b31;
+      --accent-oauth: #2d6a9f;
+      --accent-reset: #1e7e5a;
+      --accent-log: #7b4fa6;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'Cabinet Grotesk', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: var(--sans);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 20px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 16px; }
+
+    .header-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #a0a0a0;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 10px;
+      border-radius: 3px;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .header-right {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: #a0a0a0;
+      font-family: var(--mono);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+    }
+
+    /* ── Canvas area ── */
+    .canvas-wrap {
+      padding: 48px;
+      overflow-x: auto;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1100px;
+      min-height: 780px;
+      margin: 0 auto;
+    }
+
+    /* ── SVG connectors ── */
+    svg.connectors {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .connector {
+      fill: none;
+      stroke-width: 1.5;
+      stroke-dasharray: 5 3;
+    }
+
+    .c-oauth { stroke: var(--accent-oauth); }
+    .c-reset { stroke: var(--accent-reset); }
+    .c-log-admin { stroke: var(--accent-log); }
+    .c-log-target { stroke: var(--accent-users); }
+
+    .conn-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* ── Collection card ── */
+    .collection {
+      position: absolute;
+      background: var(--paper);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 0 var(--border), 0 4px 20px rgba(0,0,0,0.07);
+    }
+
+    .col-header {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .col-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      background: rgba(255,255,255,0.3);
+      flex-shrink: 0;
+    }
+
+    .col-name {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      flex: 1;
+    }
+
+    .col-badge {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.18);
+      color: rgba(255,255,255,0.85);
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+
+    .col-body {
+      padding: 6px 0 10px;
+    }
+
+    .field {
+      display: grid;
+      grid-template-columns: 28px 1fr 90px 60px;
+      align-items: center;
+      padding: 6px 18px;
+      gap: 6px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      transition: background 0.1s;
+    }
+
+    .field:last-child { border-bottom: none; }
+    .field:hover { background: rgba(0,0,0,0.02); }
+
+    .field-key-icon {
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .field-name {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .field-name.pk { font-weight: 700; }
+    .field-name.fk { color: var(--muted); }
+
+    .field-type {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .field-flags {
+      display: flex;
+      gap: 3px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .flag {
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
+
+    .flag-pk  { background: #fef3c7; color: #92400e; }
+    .flag-fk  { background: #e0e7ff; color: #3730a3; }
+    .flag-idx { background: #d1fae5; color: #065f46; }
+    .flag-req { background: #fee2e2; color: #991b1b; }
+    .flag-ttl { background: #fce7f3; color: #9d174d; }
+    .flag-txt { background: #f0fdf4; color: #166534; }
+    .flag-uni { background: #fff7ed; color: #c2410c; }
+
+    /* Users — red */
+    .users .col-header { background: var(--accent-users); }
+
+    /* OAuth — blue */
+    .oauth .col-header { background: var(--accent-oauth); }
+
+    /* PasswordReset — green */
+    .reset .col-header { background: var(--accent-reset); }
+
+    /* ImpersonationLog — purple */
+    .implog .col-header { background: var(--accent-log); }
+
+    /* ── Positions ── */
+    .col-users  { top: 40px;  left: 50px;  width: 340px; }
+    .col-oauth  { top: 40px;  left: 720px; width: 310px; }
+    .col-reset  { top: 440px; left: 50px;  width: 310px; }
+    .col-implog { top: 400px; left: 550px; width: 350px; }
+
+    /* ── Relationship labels ── */
+    .rel-tag {
+      position: absolute;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      pointer-events: none;
+    }
+
+    /* ── Info panel ── */
+    .info-row {
+      display: flex;
+      gap: 16px;
+      padding: 0 48px 48px;
+      flex-wrap: wrap;
+    }
+
+    .info-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 22px;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .info-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .info-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .info-card li {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-card li::before {
+      content: '→';
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    /* ── Print / export button ── */
+    .btn-export {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: all 0.15s;
+    }
+
+    .btn-export:hover {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    @media print {
+      header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .col-header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .btn-export { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="header-left">
+    <span class="header-tag">MongoDB Schema</span>
+    <span class="header-title">User Management System — ER Diagram</span>
+  </div>
+  <div class="header-right">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--accent-users)"></span>users</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--accent-oauth)"></span>oauthproviders</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--accent-reset)"></span>passwordresets</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--accent-log)"></span>impersonationlogs</div>
+    <button class="btn-export" onclick="window.print()">⬇ Print / Export PDF</button>
+  </div>
+</header>
+
+<!-- Canvas -->
+<div class="canvas-wrap">
+  <div class="canvas">
+
+    <!-- SVG Connectors -->
+    <svg class="connectors" id="svg-conn">
+      <defs>
+        <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="var(--accent-oauth)"/>
+        </marker>
+        <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="var(--accent-reset)"/>
+        </marker>
+        <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="var(--accent-log)"/>
+        </marker>
+        <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="var(--accent-users)"/>
+        </marker>
+      </defs>
+
+      <!-- users → oauthproviders (1-to-many) -->
+      <!-- from right of users header (~390, 70) to left of oauth (~720, 90) -->
+      <path class="connector c-oauth"
+        d="M 390,100 C 530,100 600,100 720,100"
+        marker-end="url(#arrow-blue)"/>
+      <text class="conn-label" x="530" y="90" text-anchor="middle" fill="var(--accent-oauth)">1 : N</text>
+      <text class="conn-label" x="530" y="115" text-anchor="middle" fill="var(--accent-oauth)">userId</text>
+
+      <!-- users → passwordresets (1-to-many) -->
+      <!-- from bottom of users (~220, 395) to top of passwordresets (~220, 440) -->
+      <path class="connector c-reset"
+        d="M 220,395 L 220,440"
+        marker-end="url(#arrow-green)"/>
+      <text class="conn-label" x="235" y="422" fill="var(--accent-reset)">1 : N</text>
+
+      <!-- users → impersonationlogs as admin (1-to-many) -->
+      <!-- from right of users (~390, 250) → curve to top of implog (~680, 400) -->
+      <path class="connector c-log-admin"
+        d="M 390,250 C 500,250 560,340 620,400"
+        marker-end="url(#arrow-purple)"/>
+      <text class="conn-label" x="490" y="300" fill="var(--accent-log)">adminId</text>
+
+      <!-- users → impersonationlogs as target (1-to-many) -->
+      <!-- from right of users (~390, 300) → curve to implog (~620, 430) -->
+      <path class="connector c-log-target"
+        d="M 390,320 C 520,320 560,380 620,420"
+        marker-end="url(#arrow-red)"/>
+      <text class="conn-label" x="510" y="365" fill="var(--accent-users)">targetUserId</text>
+
+      <!-- Cardinality labels near connectors -->
+      <!-- "1" near users for oauth -->
+      <text font-family="IBM Plex Mono" font-size="11" font-weight="700" x="395" y="97" fill="var(--accent-oauth)">1</text>
+      <text font-family="IBM Plex Mono" font-size="11" font-weight="700" x="700" y="97" fill="var(--accent-oauth)">N</text>
+
+      <!-- "1" near users for passwordreset -->
+      <text font-family="IBM Plex Mono" font-size="11" font-weight="700" x="225" y="405" fill="var(--accent-reset)">1</text>
+      <text font-family="IBM Plex Mono" font-size="11" font-weight="700" x="225" y="453" fill="var(--accent-reset)">N</text>
+    </svg>
+
+    <!-- ═══════════════════════════════════════════
+         Collection: users (primary)
+    ════════════════════════════════════════════ -->
+    <div class="collection users col-users">
+      <div class="col-header">
+        <div class="col-icon">👤</div>
+        <span class="col-name">users</span>
+        <span class="col-badge">Primary</span>
+      </div>
+      <div class="col-body">
+
+        <div class="field">
+          <span class="field-key-icon">🔑</span>
+          <span class="field-name pk">_id</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-pk">PK</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">name</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-req">REQ</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔍</span>
+          <span class="field-name">email</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-uni">UNI</span><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">password</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-req" style="background:#f1f5f9;color:#64748b">OPT</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔍</span>
+          <span class="field-name">role</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">profilePicture</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">profilePicturePublicId</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">phone</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">bio</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔍</span>
+          <span class="field-name">isBlocked</span>
+          <span class="field-type">Boolean</span>
+          <div class="field-flags"><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">isEmailVerified</span>
+          <span class="field-type">Boolean</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">lastLogin</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔗</span>
+          <span class="field-name fk">createdBy</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-fk">FK</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">createdAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">updatedAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         Collection: oauthproviders
+    ════════════════════════════════════════════ -->
+    <div class="collection oauth col-oauth">
+      <div class="col-header">
+        <div class="col-icon">🔗</div>
+        <span class="col-name">oauthproviders</span>
+        <span class="col-badge">OAuth</span>
+      </div>
+      <div class="col-body">
+
+        <div class="field">
+          <span class="field-key-icon">🔑</span>
+          <span class="field-name pk">_id</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-pk">PK</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔗</span>
+          <span class="field-name fk">userId</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-fk">FK</span><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">provider</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-req">REQ</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔍</span>
+          <span class="field-name">providerId</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-uni">UNI</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">email</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-req">REQ</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">accessToken</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">createdAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         Collection: passwordresets
+    ════════════════════════════════════════════ -->
+    <div class="collection reset col-reset">
+      <div class="col-header">
+        <div class="col-icon">🔑</div>
+        <span class="col-name">passwordresets</span>
+        <span class="col-badge">TTL</span>
+      </div>
+      <div class="col-body">
+
+        <div class="field">
+          <span class="field-key-icon">🔑</span>
+          <span class="field-name pk">_id</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-pk">PK</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔗</span>
+          <span class="field-name fk">userId</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-fk">FK</span><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔍</span>
+          <span class="field-name">token</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">⏱</span>
+          <span class="field-name">expiresAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"><span class="flag flag-ttl">TTL</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">used</span>
+          <span class="field-type">Boolean</span>
+          <div class="field-flags"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         Collection: impersonationlogs
+    ════════════════════════════════════════════ -->
+    <div class="collection implog col-implog">
+      <div class="col-header">
+        <div class="col-icon">📋</div>
+        <span class="col-name">impersonationlogs</span>
+        <span class="col-badge">Audit</span>
+      </div>
+      <div class="col-body">
+
+        <div class="field">
+          <span class="field-key-icon">🔑</span>
+          <span class="field-name pk">_id</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-pk">PK</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔗</span>
+          <span class="field-name fk">adminId</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-fk">FK</span><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔗</span>
+          <span class="field-name fk">targetUserId</span>
+          <span class="field-type">ObjectId</span>
+          <div class="field-flags"><span class="flag flag-fk">FK</span><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">🔍</span>
+          <span class="field-name">startedAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"><span class="flag flag-idx">IDX</span></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">endedAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">ipAddress</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">userAgent</span>
+          <span class="field-type">String</span>
+          <div class="field-flags"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-key-icon">•</span>
+          <span class="field-name">createdAt</span>
+          <span class="field-type">Date</span>
+          <div class="field-flags"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Relationship labels on canvas -->
+    <div class="rel-tag" style="top:56px; left:395px;">→ ref: users._id</div>
+    <div class="rel-tag" style="top:345px; left:230px;">↓ ref: users._id</div>
+    <div class="rel-tag" style="top:265px; left:395px;">↘ ref: users._id (admin)</div>
+    <div class="rel-tag" style="top:330px; left:395px;">↘ ref: users._id (target)</div>
+
+    <!-- Self-referencing note -->
+    <div class="rel-tag" style="top:345px; left:50px; border-color:var(--accent-users); color:var(--accent-users)">
+      ↺ createdBy → self (users._id)
+    </div>
+
+  </div><!-- /canvas -->
+</div><!-- /canvas-wrap -->
+
+<!-- Info Panel -->
+<div class="info-row">
+
+  <div class="info-card">
+    <div class="info-card-title">🔍 Indexes</div>
+    <ul>
+      <li>users.email (unique)</li>
+      <li>users.role</li>
+      <li>users.isBlocked</li>
+      <li>users.createdAt (desc)</li>
+      <li>users — text(name, email)</li>
+      <li>oauthproviders(provider, providerId) unique</li>
+      <li>oauthproviders.userId</li>
+      <li>passwordresets.token</li>
+      <li>passwordresets.userId</li>
+      <li>passwordresets.expiresAt TTL</li>
+      <li>impersonationlogs.adminId</li>
+      <li>impersonationlogs.targetUserId</li>
+      <li>impersonationlogs.startedAt (desc)</li>
+    </ul>
+  </div>
+
+  <div class="info-card">
+    <div class="info-card-title">🔗 Relationships</div>
+    <ul>
+      <li>users 1:N oauthproviders (userId)</li>
+      <li>users 1:N passwordresets (userId)</li>
+      <li>users 1:N impersonationlogs (adminId)</li>
+      <li>users 1:N impersonationlogs (targetUserId)</li>
+      <li>users self-ref (createdBy → _id)</li>
+    </ul>
+  </div>
+
+  <div class="info-card">
+    <div class="info-card-title">🏷️ Flag Legend</div>
+    <ul>
+      <li><span class="flag flag-pk">PK</span> — Primary Key</li>
+      <li><span class="flag flag-fk">FK</span> — Foreign Key (ref)</li>
+      <li><span class="flag flag-idx">IDX</span> — Indexed field</li>
+      <li><span class="flag flag-req">REQ</span> — Required field</li>
+      <li><span class="flag flag-uni">UNI</span> — Unique constraint</li>
+      <li><span class="flag flag-ttl">TTL</span> — TTL auto-delete index</li>
+    </ul>
+  </div>
+
+  <div class="info-card">
+    <div class="info-card-title">⚡ Scalability Notes</div>
+    <ul>
+      <li>Designed for 1M+ users</li>
+      <li>Compound index on OAuth provider</li>
+      <li>TTL on passwordresets (auto-clean)</li>
+      <li>Pagination on all list queries</li>
+      <li>Text index for fast search</li>
+      <li>maxPoolSize: 10 (MongoDB driver)</li>
+      <li>select:false on password field</li>
+    </ul>
+  </div>
+
+</div>
+
+</body>
+</html>

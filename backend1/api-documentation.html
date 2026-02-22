@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>API Docs — User Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --surface2: #191c24;
+      --border: #1e2230;
+      --accent: #4ade80;
+      --accent2: #22d3ee;
+      --accent3: #f472b6;
+      --accent4: #fb923c;
+      --accent5: #a78bfa;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Syne', sans-serif;
+      --get: #4ade80;
+      --post: #22d3ee;
+      --put: #fb923c;
+      --patch: #a78bfa;
+      --delete: #f87171;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── Grid noise texture overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.015) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.015) 40px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .sidebar-logo {
+      padding: 24px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(74,222,128,0.08);
+      border: 1px solid rgba(74,222,128,0.2);
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .logo-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .logo-version {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-section {
+      padding: 16px 20px 4px;
+    }
+
+    .sidebar-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+      cursor: pointer;
+      margin-bottom: 2px;
+    }
+
+    .sidebar-item:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    .sidebar-item.active {
+      background: rgba(74,222,128,0.08);
+      color: var(--accent);
+    }
+
+    .method-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Main ── */
+    .main {
+      padding: 48px 56px;
+      max-width: 900px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      margin-bottom: 60px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent2);
+      background: rgba(34,211,238,0.08);
+      border: 1px solid rgba(34,211,238,0.2);
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.1em;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .hero-desc {
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+    }
+
+    .base-url-box {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      width: fit-content;
+    }
+
+    .base-url-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--border);
+      color: var(--muted);
+      padding: 10px 14px;
+      border-right: 1px solid var(--border);
+    }
+
+    .base-url-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent);
+      padding: 10px 16px;
+    }
+
+    /* ── Info cards ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 56px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .info-card-icon {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .info-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .info-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── Section ── */
+    .section {
+      margin-bottom: 64px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .section-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Endpoint card ── */
+    .endpoint {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .endpoint:hover { border-color: #2a2f3e; }
+
+    .endpoint-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .method-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 5px;
+      letter-spacing: 0.06em;
+      min-width: 58px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .get  { background: rgba(74,222,128,0.12); color: var(--get); border: 1px solid rgba(74,222,128,0.2); }
+    .post { background: rgba(34,211,238,0.12); color: var(--post); border: 1px solid rgba(34,211,238,0.2); }
+    .put  { background: rgba(251,146,60,0.12); color: var(--put); border: 1px solid rgba(251,146,60,0.2); }
+    .patch { background: rgba(167,139,250,0.12); color: var(--patch); border: 1px solid rgba(167,139,250,0.2); }
+    .delete { background: rgba(248,113,113,0.12); color: var(--delete); border: 1px solid rgba(248,113,113,0.2); }
+
+    .endpoint-path {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .endpoint-path span {
+      color: var(--accent2);
+    }
+
+    .endpoint-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .auth-icon {
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .auth-icon.required { color: var(--accent4); }
+
+    .endpoint-body {
+      display: none;
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .endpoint.open .endpoint-body { display: block; }
+
+    .endpoint-body-inner {
+      padding-top: 20px;
+    }
+
+    .param-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      margin-top: 20px;
+    }
+
+    .param-section-title:first-child { margin-top: 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: top;
+    }
+
+    td:first-child {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent2);
+      white-space: nowrap;
+    }
+
+    td:nth-child(2) {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent5);
+    }
+
+    td.required-cell::after {
+      content: ' *';
+      color: var(--delete);
+    }
+
+    .code-block {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .code-label {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .key { color: #79c0ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #f2cc60; }
+    .bool { color: var(--accent4); }
+    .comment { color: #6e7681; }
+
+    .response-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .status-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .s200, .s201 { background: rgba(74,222,128,0.15); color: var(--get); }
+    .s400 { background: rgba(251,146,60,0.15); color: var(--put); }
+    .s401, .s403 { background: rgba(248,113,113,0.15); color: var(--delete); }
+    .s404 { background: rgba(167,139,250,0.15); color: var(--patch); }
+    .s409 { background: rgba(34,211,238,0.15); color: var(--post); }
+    .s429 { background: rgba(244,114,182,0.15); color: var(--accent3); }
+
+    .response-desc {
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 3px;
+    }
+
+    /* ── Auth schema section ── */
+    .auth-note {
+      background: rgba(251,146,60,0.06);
+      border: 1px solid rgba(251,146,60,0.2);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #fdba74;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    /* ── Schema cards ── */
+    .schema-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 56px;
+    }
+
+    .schema-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .schema-card-header {
+      background: var(--surface2);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .schema-card-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .schema-card-body {
+      padding: 14px 16px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      font-size: 12px;
+    }
+
+    .field-row:last-child { border-bottom: none; }
+
+    .field-name {
+      font-family: var(--mono);
+      color: var(--accent2);
+      min-width: 130px;
+    }
+
+    .field-type {
+      font-family: var(--mono);
+      color: var(--accent5);
+      font-size: 11px;
+    }
+
+    .field-note {
+      color: var(--muted);
+      font-size: 11px;
+      margin-left: auto;
+    }
+
+    /* ── Toggle chevron ── */
+    .chevron {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 12px;
+      transition: transform 0.2s;
+    }
+
+    .endpoint.open .chevron { transform: rotate(180deg); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Rate limit banner ── */
+    .rate-banner {
+      background: rgba(244,114,182,0.06);
+      border: 1px solid rgba(244,114,182,0.2);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #f9a8d4;
+      margin-bottom: 24px;
+      display: flex;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .main { padding: 32px 24px; }
+      .info-grid { grid-template-columns: 1fr; }
+      .schema-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-badge">⚡ REST API</div>
+      <div class="logo-title">User Management<br>System</div>
+      <div class="logo-version">v1.0.0 · MERN Stack</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Overview</div>
+      <a class="sidebar-item" href="#overview">🏠 Introduction</a>
+      <a class="sidebar-item" href="#auth-header">🔐 Authentication</a>
+      <a class="sidebar-item" href="#schemas">🗄️ Data Schemas</a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Auth · /api/auth</div>
+      <a class="sidebar-item" href="#ep-register"><span class="method-dot" style="background:var(--post)"></span>Register</a>
+      <a class="sidebar-item" href="#ep-login"><span class="method-dot" style="background:var(--post)"></span>Login</a>
+      <a class="sidebar-item" href="#ep-google"><span class="method-dot" style="background:var(--post)"></span>Google OAuth</a>
+      <a class="sidebar-item" href="#ep-refresh"><span class="method-dot" style="background:var(--post)"></span>Refresh Token</a>
+      <a class="sidebar-item" href="#ep-logout"><span class="method-dot" style="background:var(--post)"></span>Logout</a>
+      <a class="sidebar-item" href="#ep-me"><span class="method-dot" style="background:var(--get)"></span>Get Me</a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">User · /api/users</div>
+      <a class="sidebar-item" href="#ep-update-profile"><span class="method-dot" style="background:var(--put)"></span>Update Profile</a>
+      <a class="sidebar-item" href="#ep-upload-pic"><span class="method-dot" style="background:var(--put)"></span>Upload Picture</a>
+      <a class="sidebar-item" href="#ep-change-pw"><span class="method-dot" style="background:var(--put)"></span>Change Password</a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Admin · /api/admin</div>
+      <a class="sidebar-item" href="#ep-stats"><span class="method-dot" style="background:var(--get)"></span>Dashboard Stats</a>
+      <a class="sidebar-item" href="#ep-get-users"><span class="method-dot" style="background:var(--get)"></span>List Users</a>
+      <a class="sidebar-item" href="#ep-get-user"><span class="method-dot" style="background:var(--get)"></span>Get User</a>
+      <a class="sidebar-item" href="#ep-create-user"><span class="method-dot" style="background:var(--post)"></span>Create User</a>
+      <a class="sidebar-item" href="#ep-update-user"><span class="method-dot" style="background:var(--put)"></span>Update User</a>
+      <a class="sidebar-item" href="#ep-delete-user"><span class="method-dot" style="background:var(--delete)"></span>Delete User</a>
+      <a class="sidebar-item" href="#ep-block"><span class="method-dot" style="background:var(--patch)"></span>Block / Unblock</a>
+      <a class="sidebar-item" href="#ep-impersonate"><span class="method-dot" style="background:var(--post)"></span>Impersonate</a>
+      <a class="sidebar-item" href="#ep-stop-imp"><span class="method-dot" style="background:var(--post)"></span>Stop Impersonate</a>
+      <a class="sidebar-item" href="#ep-imp-logs"><span class="method-dot" style="background:var(--get)"></span>Impersonate Logs</a>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ── -->
+  <main class="main">
+
+    <!-- Hero -->
+    <div class="hero" id="overview">
+      <div class="hero-tag">REST · JSON · JWT</div>
+      <h1>API Reference</h1>
+      <p class="hero-desc">Complete API documentation for the User Management System backend. All endpoints return JSON. Authenticate using Bearer tokens or httpOnly cookies.</p>
+      <div class="base-url-box">
+        <span class="base-url-label">Base URL</span>
+        <span class="base-url-val">http://localhost:5000/api</span>
+      </div>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-icon">🔑</div>
+        <div class="info-card-title">JWT Auth</div>
+        <div class="info-card-desc">Access tokens (7d) via <code>Authorization: Bearer</code> header or httpOnly cookie.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🍪</div>
+        <div class="info-card-title">Cookie Auth</div>
+        <div class="info-card-desc">Tokens auto-set as <code>accessToken</code> + <code>refreshToken</code> httpOnly cookies on login.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">⚡</div>
+        <div class="info-card-title">Rate Limits</div>
+        <div class="info-card-desc">Auth routes: 10 req / 15 min. Global API: 200 req / 15 min per IP.</div>
+      </div>
+    </div>
+
+    <!-- Auth note -->
+    <div id="auth-header" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(251,146,60,0.1)">🔐</div>
+        <div>
+          <div class="section-title">Authentication</div>
+          <div class="section-subtitle">How to authenticate requests</div>
+        </div>
+      </div>
+
+      <div class="auth-note">
+        <span>🛡️</span>
+        <span>Protected routes require a valid JWT. Send it either as <strong>Authorization: Bearer &lt;token&gt;</strong> header, or the server will read it from the <strong>accessToken</strong> httpOnly cookie automatically set on login.</span>
+      </div>
+
+      <div class="rate-banner">
+        <span>🚦</span>
+        <div>
+          <strong>Rate Limiting:</strong> Auth endpoints are limited to <strong>10 requests per 15 minutes</strong> per IP. All API routes share a global limit of <strong>200 requests per 15 minutes</strong>. Exceeding returns <code>429 Too Many Requests</code>.
+        </div>
+      </div>
+
+      <div class="code-block">
+        <span class="code-label">HTTP</span>
+<span class="comment"># Option 1 — Authorization header</span>
+GET /api/auth/me
+<span class="key">Authorization:</span> Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+<span class="comment"># Option 2 — Cookie (auto-set by server on login, no manual work needed)</span>
+GET /api/auth/me
+<span class="key">Cookie:</span> accessToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+      </div>
+    </div>
+
+    <!-- ── AUTH ROUTES ── -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(34,211,238,0.1)">🔓</div>
+        <div>
+          <div class="section-title">Auth Routes</div>
+          <div class="section-subtitle">Base path: /api/auth</div>
+        </div>
+      </div>
+
+      <!-- Register -->
+      <div class="endpoint" id="ep-register">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/auth/<span>register</span></span>
+          <span class="endpoint-desc">Register new user</span>
+          <span class="auth-icon">🌐 Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>name</td><td>String</td><td>✅</td><td>Full name, max 100 chars</td></tr>
+                <tr><td>email</td><td>String</td><td>✅</td><td>Valid email address</td></tr>
+                <tr><td>password</td><td>String</td><td>✅</td><td>Min 8 chars, must contain uppercase, lowercase, number</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example Request</p>
+            <div class="code-block">
+              <span class="code-label">JSON</span>
+{
+  <span class="key">"name"</span>: <span class="str">"John Doe"</span>,
+  <span class="key">"email"</span>: <span class="str">"john@example.com"</span>,
+  <span class="key">"password"</span>: <span class="str">"Password1"</span>
+}
+            </div>
+            <p class="param-section-title">Example Response (201)</p>
+            <div class="code-block">
+              <span class="code-label">JSON</span>
+{
+  <span class="key">"success"</span>: <span class="bool">true</span>,
+  <span class="key">"message"</span>: <span class="str">"Account created successfully."</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"user"</span>: {
+      <span class="key">"_id"</span>: <span class="str">"665f1e2b3a4c5d6e7f8a9b0c"</span>,
+      <span class="key">"name"</span>: <span class="str">"John Doe"</span>,
+      <span class="key">"email"</span>: <span class="str">"john@example.com"</span>,
+      <span class="key">"role"</span>: <span class="str">"user"</span>,
+      <span class="key">"isBlocked"</span>: <span class="bool">false</span>,
+      <span class="key">"createdAt"</span>: <span class="str">"2024-06-15T10:30:00.000Z"</span>
+    },
+    <span class="key">"accessToken"</span>: <span class="str">"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."</span>
+  }
+}
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s201">201</span><span class="response-desc">User registered, tokens set in cookies</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">Validation error (missing fields, weak password)</span></div>
+            <div class="response-row"><span class="status-badge s409">409</span><span class="response-desc">Email already exists</span></div>
+            <div class="response-row"><span class="status-badge s429">429</span><span class="response-desc">Rate limit exceeded</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login -->
+      <div class="endpoint" id="ep-login">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/auth/<span>login</span></span>
+          <span class="endpoint-desc">Login with email & password</span>
+          <span class="auth-icon">🌐 Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>email</td><td>String</td><td>✅</td><td>Registered email</td></tr>
+                <tr><td>password</td><td>String</td><td>✅</td><td>Account password</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example Request</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{ <span class="key">"email"</span>: <span class="str">"john@example.com"</span>, <span class="key">"password"</span>: <span class="str">"Password1"</span> }
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Login success — accessToken in body + both tokens in httpOnly cookies</span></div>
+            <div class="response-row"><span class="status-badge s401">401</span><span class="response-desc">Invalid email or password</span></div>
+            <div class="response-row"><span class="status-badge s401">403</span><span class="response-desc">Account is blocked</span></div>
+            <div class="response-row"><span class="status-badge s429">429</span><span class="response-desc">Rate limit exceeded</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Google OAuth -->
+      <div class="endpoint" id="ep-google">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/auth/<span>google</span></span>
+          <span class="endpoint-desc">Google OAuth login / register</span>
+          <span class="auth-icon">🌐 Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>token</td><td>String</td><td>✅</td><td>Google ID token from frontend Google Sign-In</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example Request</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{ <span class="key">"token"</span>: <span class="str">"eyJhbGciOiJSUzI1NiIsImtpZCI6..."</span> }
+            </div>
+            <div class="auth-note" style="margin-top:16px">
+              <span>ℹ️</span>
+              <span>Use <strong>@react-oauth/google</strong> on the frontend. Pass the <code>credential</code> from <code>useGoogleLogin</code> or the <code>onSuccess</code> callback. Creates account automatically on first login.</span>
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Success — tokens set in cookies</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">Token missing or invalid</span></div>
+            <div class="response-row"><span class="status-badge s401">403</span><span class="response-desc">Account is blocked</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Refresh -->
+      <div class="endpoint" id="ep-refresh">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/auth/<span>refresh</span></span>
+          <span class="endpoint-desc">Get new access token</span>
+          <span class="auth-icon">🌐 Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Notes</p>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Send the <code>refreshToken</code> in cookie (automatic) or in body field <code>refreshToken</code>. Returns a new <code>accessToken</code>.</p>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">New access token issued</span></div>
+            <div class="response-row"><span class="status-badge s401">401</span><span class="response-desc">Refresh token missing, invalid, or expired</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logout -->
+      <div class="endpoint" id="ep-logout">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/auth/<span>logout</span></span>
+          <span class="endpoint-desc">Logout & clear cookies</span>
+          <span class="auth-icon required">🔒 JWT</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Clears both <code>accessToken</code> and <code>refreshToken</code> cookies. No body required.</p>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Logged out successfully</span></div>
+            <div class="response-row"><span class="status-badge s401">401</span><span class="response-desc">Not authenticated</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Get Me -->
+      <div class="endpoint" id="ep-me">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge get">GET</span>
+          <span class="endpoint-path">/api/auth/<span>me</span></span>
+          <span class="endpoint-desc">Get current logged-in user</span>
+          <span class="auth-icon required">🔒 JWT</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Returns the full user object for the currently authenticated user.</p>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Current user object</span></div>
+            <div class="response-row"><span class="status-badge s401">401</span><span class="response-desc">Not authenticated or token expired</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── USER ROUTES ── -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(251,146,60,0.1)">👤</div>
+        <div>
+          <div class="section-title">User Routes</div>
+          <div class="section-subtitle">Base path: /api/users · All require JWT</div>
+        </div>
+      </div>
+
+      <!-- Update Profile -->
+      <div class="endpoint" id="ep-update-profile">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge put">PUT</span>
+          <span class="endpoint-path">/api/users/<span>profile</span></span>
+          <span class="endpoint-desc">Update profile info</span>
+          <span class="auth-icon required">🔒 JWT</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body (all optional)</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>name</td><td>String</td><td>—</td><td>Max 100 chars</td></tr>
+                <tr><td>phone</td><td>String</td><td>—</td><td>Valid mobile phone number</td></tr>
+                <tr><td>bio</td><td>String</td><td>—</td><td>Max 500 chars</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example Request</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{
+  <span class="key">"name"</span>: <span class="str">"Jane Doe"</span>,
+  <span class="key">"phone"</span>: <span class="str">"+919876543210"</span>,
+  <span class="key">"bio"</span>: <span class="str">"Full stack developer based in Mumbai."</span>
+}
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Profile updated — returns updated user object</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">Validation error</span></div>
+            <div class="response-row"><span class="status-badge s401">401</span><span class="response-desc">Not authenticated</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Picture -->
+      <div class="endpoint" id="ep-upload-pic">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge put">PUT</span>
+          <span class="endpoint-path">/api/users/<span>profile/picture</span></span>
+          <span class="endpoint-desc">Upload profile picture</span>
+          <span class="auth-icon required">🔒 JWT</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <div class="auth-note">
+              <span>📁</span>
+              <span>Send as <strong>multipart/form-data</strong>. Field name: <code>profilePicture</code>. Max size: <strong>5MB</strong>. Accepted formats: jpg, jpeg, png, webp. Old image is automatically deleted from Cloudinary.</span>
+            </div>
+            <p class="param-section-title">Example (JS FormData)</p>
+            <div class="code-block"><span class="code-label">JavaScript</span>
+<span class="key">const</span> formData = <span class="key">new</span> FormData();
+formData.append(<span class="str">'profilePicture'</span>, fileInput.files[<span class="num">0</span>]);
+
+fetch(<span class="str">'/api/users/profile/picture'</span>, {
+  method: <span class="str">'PUT'</span>,
+  headers: { <span class="key">Authorization</span>: <span class="str">`Bearer ${token}`</span> },
+  body: formData
+});
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Picture uploaded — returns Cloudinary URL</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">No file sent or invalid type / size</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Change Password -->
+      <div class="endpoint" id="ep-change-pw">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge put">PUT</span>
+          <span class="endpoint-path">/api/users/<span>change-password</span></span>
+          <span class="endpoint-desc">Change account password</span>
+          <span class="auth-icon required">🔒 JWT</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>currentPassword</td><td>String</td><td>✅</td><td>Current account password</td></tr>
+                <tr><td>newPassword</td><td>String</td><td>✅</td><td>Min 8 chars, uppercase + lowercase + number</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example Request</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{ <span class="key">"currentPassword"</span>: <span class="str">"OldPass1"</span>, <span class="key">"newPassword"</span>: <span class="str">"NewPass@2"</span> }
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Password changed successfully</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">Current password incorrect / same as new / Google account</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN ROUTES ── -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(167,139,250,0.1)">🛡️</div>
+        <div>
+          <div class="section-title">Admin Routes</div>
+          <div class="section-subtitle">Base path: /api/admin · Require JWT + role: admin</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="endpoint" id="ep-stats">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge get">GET</span>
+          <span class="endpoint-path">/api/admin/<span>stats</span></span>
+          <span class="endpoint-desc">Dashboard statistics</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Example Response (200)</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{
+  <span class="key">"data"</span>: {
+    <span class="key">"stats"</span>: {
+      <span class="key">"totalUsers"</span>: <span class="num">1520</span>,
+      <span class="key">"activeUsers"</span>: <span class="num">1498</span>,
+      <span class="key">"blockedUsers"</span>: <span class="num">22</span>,
+      <span class="key">"adminCount"</span>: <span class="num">3</span>
+    },
+    <span class="key">"recentUsers"</span>: [<span class="comment">...5 most recently registered users</span>]
+  }
+}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- List Users -->
+      <div class="endpoint" id="ep-get-users">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge get">GET</span>
+          <span class="endpoint-path">/api/admin/<span>users</span></span>
+          <span class="endpoint-desc">List all users (paginated)</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Query Parameters</p>
+            <table>
+              <thead><tr><th>Param</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>page</td><td>Number</td><td>1</td><td>Page number</td></tr>
+                <tr><td>limit</td><td>Number</td><td>10</td><td>Items per page (max 100)</td></tr>
+                <tr><td>search</td><td>String</td><td>—</td><td>Search by name or email</td></tr>
+                <tr><td>role</td><td>String</td><td>—</td><td>Filter: <code>user</code> or <code>admin</code></td></tr>
+                <tr><td>isBlocked</td><td>Boolean</td><td>—</td><td>Filter: <code>true</code> or <code>false</code></td></tr>
+                <tr><td>sortBy</td><td>String</td><td>createdAt</td><td><code>name</code> | <code>email</code> | <code>createdAt</code> | <code>lastLogin</code> | <code>role</code></td></tr>
+                <tr><td>order</td><td>String</td><td>desc</td><td><code>asc</code> or <code>desc</code></td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example URL</p>
+            <div class="code-block"><span class="code-label">URL</span>
+GET /api/admin/users?page=2&limit=20&search=john&role=user&isBlocked=false&sortBy=createdAt&order=desc
+            </div>
+            <p class="param-section-title">Example Response (200)</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{
+  <span class="key">"data"</span>: {
+    <span class="key">"users"</span>: [<span class="comment">...array of user objects</span>],
+    <span class="key">"pagination"</span>: {
+      <span class="key">"total"</span>: <span class="num">342</span>,
+      <span class="key">"page"</span>: <span class="num">2</span>,
+      <span class="key">"limit"</span>: <span class="num">20</span>,
+      <span class="key">"totalPages"</span>: <span class="num">18</span>,
+      <span class="key">"hasNextPage"</span>: <span class="bool">true</span>,
+      <span class="key">"hasPrevPage"</span>: <span class="bool">true</span>
+    }
+  }
+}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Get User -->
+      <div class="endpoint" id="ep-get-user">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge get">GET</span>
+          <span class="endpoint-path">/api/admin/users/<span>:id</span></span>
+          <span class="endpoint-desc">Get single user by ID</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Path Params</p>
+            <table>
+              <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>ObjectId</td><td>MongoDB _id of the user</td></tr></tbody>
+            </table>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Full user object</span></div>
+            <div class="response-row"><span class="status-badge s404">404</span><span class="response-desc">User not found</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Create User -->
+      <div class="endpoint" id="ep-create-user">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/admin/<span>users</span></span>
+          <span class="endpoint-desc">Create user (by admin)</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>name</td><td>String</td><td>✅</td><td>Full name</td></tr>
+                <tr><td>email</td><td>String</td><td>✅</td><td>Valid unique email</td></tr>
+                <tr><td>password</td><td>String</td><td>✅</td><td>Initial password</td></tr>
+                <tr><td>role</td><td>String</td><td>—</td><td><code>user</code> (default) or <code>admin</code></td></tr>
+                <tr><td>phone</td><td>String</td><td>—</td><td>Phone number</td></tr>
+                <tr><td>bio</td><td>String</td><td>—</td><td>Bio text</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s201">201</span><span class="response-desc">User created with createdBy set to admin's ID</span></div>
+            <div class="response-row"><span class="status-badge s409">409</span><span class="response-desc">Email already exists</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Update User -->
+      <div class="endpoint" id="ep-update-user">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge put">PUT</span>
+          <span class="endpoint-path">/api/admin/users/<span>:id</span></span>
+          <span class="endpoint-desc">Update any user field</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body (all optional)</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>name</td><td>String</td><td>Update name</td></tr>
+                <tr><td>email</td><td>String</td><td>Update email (must be unique)</td></tr>
+                <tr><td>role</td><td>String</td><td><code>user</code> or <code>admin</code></td></tr>
+                <tr><td>phone</td><td>String</td><td>Update phone</td></tr>
+                <tr><td>bio</td><td>String</td><td>Update bio</td></tr>
+                <tr><td>isBlocked</td><td>Boolean</td><td>Block/unblock user</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Notes</p>
+            <div class="auth-note">
+              <span>⚠️</span>
+              <span>Admin cannot change their own <code>role</code> via this endpoint. Use Block/Unblock endpoint to toggle <code>isBlocked</code> status instead.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete User -->
+      <div class="endpoint" id="ep-delete-user">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge delete">DELETE</span>
+          <span class="endpoint-path">/api/admin/users/<span>:id</span></span>
+          <span class="endpoint-desc">Delete user permanently</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Permanently deletes the user and their Cloudinary profile picture. Admin cannot delete their own account.</p>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">User deleted successfully</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">Cannot delete own account</span></div>
+            <div class="response-row"><span class="status-badge s404">404</span><span class="response-desc">User not found</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block -->
+      <div class="endpoint" id="ep-block">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge patch">PATCH</span>
+          <span class="endpoint-path">/api/admin/users/<span>:id</span>/block</span>
+          <span class="endpoint-desc">Toggle block / unblock user</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Toggles <code>isBlocked</code>. No request body needed. Blocked users cannot login and receive a 403. Admin cannot block themselves.</p>
+            <p class="param-section-title">Example Response (200)</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{ <span class="key">"message"</span>: <span class="str">"User blocked successfully."</span>, <span class="key">"data"</span>: { <span class="key">"isBlocked"</span>: <span class="bool">true</span> } }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Impersonate -->
+      <div class="endpoint" id="ep-impersonate">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/admin/users/<span>:id</span>/impersonate</span>
+          <span class="endpoint-desc">Impersonate a user</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <div class="auth-note">
+              <span>🎭</span>
+              <span>Creates an <strong>ImpersonationLog</strong> entry and returns a short-lived (2h) impersonation JWT. Use this token to make requests as that user. Cannot impersonate admins or self.</span>
+            </div>
+            <p class="param-section-title">Example Response (200)</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{
+  <span class="key">"message"</span>: <span class="str">"Now impersonating John Doe."</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"impersonateToken"</span>: <span class="str">"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."</span>,
+    <span class="key">"targetUser"</span>: { <span class="comment">...user object</span> },
+    <span class="key">"impersonationLogId"</span>: <span class="str">"665f1e2b3a4c5d6e7f8a9b0d"</span>
+  }
+}
+            </div>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Impersonation started, token returned</span></div>
+            <div class="response-row"><span class="status-badge s400">400</span><span class="response-desc">Cannot impersonate self or another admin</span></div>
+            <div class="response-row"><span class="status-badge s404">404</span><span class="response-desc">Target user not found</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stop Impersonation -->
+      <div class="endpoint" id="ep-stop-imp">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge post">POST</span>
+          <span class="endpoint-path">/api/admin/<span>impersonate/stop</span></span>
+          <span class="endpoint-desc">Stop impersonation, switch back</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Request Body</p>
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>impersonationLogId</td><td>ObjectId</td><td>—</td><td>From impersonate response — sets <code>endedAt</code> in the log</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Responses</p>
+            <div class="response-row"><span class="status-badge s200">200</span><span class="response-desc">Switched back to admin account — new tokens issued</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Impersonation Logs -->
+      <div class="endpoint" id="ep-imp-logs">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method-badge get">GET</span>
+          <span class="endpoint-path">/api/admin/<span>impersonation-logs</span></span>
+          <span class="endpoint-desc">View impersonation audit log</span>
+          <span class="auth-icon required">🔒 Admin</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="endpoint-body-inner">
+            <p class="param-section-title">Query Parameters</p>
+            <table>
+              <thead><tr><th>Param</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>page</td><td>Number</td><td>1</td><td>Page number</td></tr>
+                <tr><td>limit</td><td>Number</td><td>20</td><td>Items per page</td></tr>
+              </tbody>
+            </table>
+            <p class="param-section-title">Example Response (200)</p>
+            <div class="code-block"><span class="code-label">JSON</span>
+{
+  <span class="key">"data"</span>: {
+    <span class="key">"logs"</span>: [
+      {
+        <span class="key">"adminId"</span>: { <span class="key">"name"</span>: <span class="str">"Super Admin"</span>, <span class="key">"email"</span>: <span class="str">"admin@example.com"</span> },
+        <span class="key">"targetUserId"</span>: { <span class="key">"name"</span>: <span class="str">"John Doe"</span>, <span class="key">"email"</span>: <span class="str">"john@example.com"</span> },
+        <span class="key">"startedAt"</span>: <span class="str">"2024-06-15T10:30:00.000Z"</span>,
+        <span class="key">"endedAt"</span>: <span class="str">"2024-06-15T10:45:00.000Z"</span>,
+        <span class="key">"ipAddress"</span>: <span class="str">"::1"</span>,
+        <span class="key">"userAgent"</span>: <span class="str">"Mozilla/5.0..."</span>
+      }
+    ],
+    <span class="key">"pagination"</span>: { <span class="key">"total"</span>: <span class="num">14</span>, <span class="key">"page"</span>: <span class="num">1</span>, <span class="key">"totalPages"</span>: <span class="num">1</span> }
+  }
+}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SCHEMAS ── -->
+    <div class="section" id="schemas">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(74,222,128,0.1)">🗄️</div>
+        <div>
+          <div class="section-title">Data Schemas</div>
+          <div class="section-subtitle">MongoDB collections & field reference</div>
+        </div>
+      </div>
+
+      <div class="schema-grid">
+        <div class="schema-card">
+          <div class="schema-card-header">
+            <span style="font-size:16px">👤</span>
+            <span class="schema-card-title">users</span>
+          </div>
+          <div class="schema-card-body">
+            <div class="field-row"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note">PK, auto</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">String</span><span class="field-note">required, max 100</span></div>
+            <div class="field-row"><span class="field-name">email</span><span class="field-type">String</span><span class="field-note">unique, indexed</span></div>
+            <div class="field-row"><span class="field-name">password</span><span class="field-type">String</span><span class="field-note">bcrypt, select:false</span></div>
+            <div class="field-row"><span class="field-name">role</span><span class="field-type">String</span><span class="field-note">user|admin, indexed</span></div>
+            <div class="field-row"><span class="field-name">profilePicture</span><span class="field-type">String</span><span class="field-note">Cloudinary URL</span></div>
+            <div class="field-row"><span class="field-name">phone</span><span class="field-type">String</span></div>
+            <div class="field-row"><span class="field-name">bio</span><span class="field-type">String</span><span class="field-note">max 500</span></div>
+            <div class="field-row"><span class="field-name">isBlocked</span><span class="field-type">Boolean</span><span class="field-note">indexed, default false</span></div>
+            <div class="field-row"><span class="field-name">isEmailVerified</span><span class="field-type">Boolean</span></div>
+            <div class="field-row"><span class="field-name">lastLogin</span><span class="field-type">Date</span></div>
+            <div class="field-row"><span class="field-name">createdBy</span><span class="field-type">ObjectId</span><span class="field-note">ref: users</span></div>
+            <div class="field-row"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note">auto</span></div>
+          </div>
+        </div>
+
+        <div class="schema-card">
+          <div class="schema-card-header">
+            <span style="font-size:16px">🔗</span>
+            <span class="schema-card-title">oauthproviders</span>
+          </div>
+          <div class="schema-card-body">
+            <div class="field-row"><span class="field-name">userId</span><span class="field-type">ObjectId</span><span class="field-note">ref: users</span></div>
+            <div class="field-row"><span class="field-name">provider</span><span class="field-type">String</span><span class="field-note">google</span></div>
+            <div class="field-row"><span class="field-name">providerId</span><span class="field-type">String</span><span class="field-note">Google sub ID</span></div>
+            <div class="field-row"><span class="field-name">email</span><span class="field-type">String</span></div>
+            <div class="field-row"><span class="field-name">accessToken</span><span class="field-type">String</span><span class="field-note">select:false</span></div>
+          </div>
+        </div>
+
+        <div class="schema-card">
+          <div class="schema-card-header">
+            <span style="font-size:16px">🔑</span>
+            <span class="schema-card-title">passwordresets</span>
+          </div>
+          <div class="schema-card-body">
+            <div class="field-row"><span class="field-name">userId</span><span class="field-type">ObjectId</span><span class="field-note">ref: users</span></div>
+            <div class="field-row"><span class="field-name">token</span><span class="field-type">String</span><span class="field-note">32-byte hex</span></div>
+            <div class="field-row"><span class="field-name">expiresAt</span><span class="field-type">Date</span><span class="field-note">TTL, 15 min</span></div>
+            <div class="field-row"><span class="field-name">used</span><span class="field-type">Boolean</span><span class="field-note">default false</span></div>
+          </div>
+        </div>
+
+        <div class="schema-card">
+          <div class="schema-card-header">
+            <span style="font-size:16px">📋</span>
+            <span class="schema-card-title">impersonationlogs</span>
+          </div>
+          <div class="schema-card-body">
+            <div class="field-row"><span class="field-name">adminId</span><span class="field-type">ObjectId</span><span class="field-note">ref: users</span></div>
+            <div class="field-row"><span class="field-name">targetUserId</span><span class="field-type">ObjectId</span><span class="field-note">ref: users</span></div>
+            <div class="field-row"><span class="field-name">startedAt</span><span class="field-type">Date</span><span class="field-note">indexed</span></div>
+            <div class="field-row"><span class="field-name">endedAt</span><span class="field-type">Date</span><span class="field-note">null until stopped</span></div>
+            <div class="field-row"><span class="field-name">ipAddress</span><span class="field-type">String</span></div>
+            <div class="field-row"><span class="field-name">userAgent</span><span class="field-type">String</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="border-top:1px solid var(--border);padding-top:24px;margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">User Management System · v1.0.0</span>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">MERN · MongoDB · JWT · Cloudinary</span>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function toggle(header) {
+    const endpoint = header.parentElement;
+    endpoint.classList.toggle('open');
+  }
+
+  // Smooth scroll for sidebar links
+  document.querySelectorAll('.sidebar-item').forEach(item => {
+    item.addEventListener('click', e => {
+      const href = item.getAttribute('href');
+      if (href && href.startsWith('#')) {
+        e.preventDefault();
+        const target = document.querySelector(href);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          // Auto-open endpoint
+          if (target.classList.contains('endpoint')) {
+            target.classList.add('open');
+          }
+        }
+      }
+    });
+  });
+
+  // Auto-open first endpoint in each section on load for demo
+  document.querySelectorAll('.endpoint').forEach((ep, i) => {
+    if (i === 0) ep.classList.add('open');
+  });
+</script>
+</body>
+</html>
